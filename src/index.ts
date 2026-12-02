@@ -84,8 +84,18 @@ export default {
     // Finish connecting without a new auth code, using the saved tokens.
     if (route === "GET /oauth/check") {
       try {
-        const shop = await loadShop(env);
-        const lines = [`Connected to ${shop}.`];
+        const saved = await env.DB.prepare("SELECT shop_name, shop_cipher FROM auth WHERE id=1").first<{
+          shop_name: string | null;
+          shop_cipher: string | null;
+        }>();
+        const lines: string[] = [];
+        let shop = saved?.shop_name ?? "";
+        if (saved?.shop_cipher) {
+          lines.push(`Shop already saved: ${shop}.`);
+        } else {
+          shop = await loadShop(env);
+          lines.push(`Connected to ${shop}.`);
+        }
         try {
           const n = await reconcile(env);
           lines.push(`Order sync OK: ${n} recently updated order(s) found.`);
