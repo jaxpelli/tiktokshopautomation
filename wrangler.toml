@@ -1,4 +1,4 @@
-name = "tiktok-shop-alerts"
+name = "tiktokshopautomation"
 main = "src/index.ts"
 compatibility_date = "2024-11-27"
 # Keep variables set in the Cloudflare dashboard when deploying.
