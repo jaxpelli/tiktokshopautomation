@@ -85,6 +85,12 @@ export default {
       const code = url.searchParams.get("code");
       if (!code) return new Response("missing code", { status: 400 });
       const shop = await exchangeAuthCode(env, code);
+      ctx.waitUntil(
+        (async () => {
+          await sendPush(env, { title: "Shop connected", body: `Alerts are on for ${shop}.`, tags: ["white_check_mark"] });
+          await reconcile(env); // first sync records existing orders quietly
+        })().catch((e) => console.error("first sync failed", e)),
+      );
       return new Response(`Connected to ${shop}. You can close this page.`);
     }
 

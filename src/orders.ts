@@ -25,7 +25,7 @@ interface OrderRow {
 }
 
 /** Save an order and send whatever alerts it calls for. Safe to call repeatedly for the same order. */
-export async function handleOrder(env: Env, order: TikTokOrder) {
+export async function handleOrder(env: Env, order: TikTokOrder, opts: { silent?: boolean } = {}) {
   const t = now();
   const items = summarizeItems(order);
   const prev = await env.DB.prepare("SELECT id, status, notified_new, notified_cancel, materials_json FROM orders WHERE id=?1")
@@ -49,6 +49,12 @@ export async function handleOrder(env: Env, order: TikTokOrder) {
       t,
     )
     .run();
+
+  // First sync after connecting: record existing orders without alerting or deducting filament.
+  if (opts.silent) {
+    await env.DB.prepare("UPDATE orders SET notified_new=1 WHERE id=?1").bind(order.id).run();
+    return;
+  }
 
   // New paid order: alert with contents, deduct filament once.
   if (PAID.has(order.status) && !prev?.notified_new) {
@@ -99,7 +105,7 @@ export async function reconcile(env: Env) {
   // Overlap by 10 minutes; first run looks back 3 days.
   const since = last ? Number(last.value) - 600 : t - 3 * 86400;
   const orders = await new TikTokClient(env).searchOrdersUpdatedSince(since);
-  for (const o of orders) await handleOrder(env, o);
+  for (const o of orders) await handleOrder(env, o, { silent: !last });
   await env.DB.prepare("INSERT INTO kv (key, value) VALUES ('last_sync', ?1) ON CONFLICT(key) DO UPDATE SET value=?1")
     .bind(String(t))
     .run();
