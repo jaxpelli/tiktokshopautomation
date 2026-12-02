@@ -57,8 +57,14 @@ interface TokenData {
 
 async function authCall(url: string): Promise<TokenData> {
   const res = await fetch(url);
-  const json = (await res.json()) as { code: number; message: string; data: TokenData };
-  if (json.code !== 0) throw new Error(`TikTok auth error ${json.code}: ${json.message}`);
+  const text = await res.text();
+  let json: { code: number; message: string; data: TokenData; request_id?: string };
+  try {
+    json = JSON.parse(text);
+  } catch {
+    throw new Error(`TikTok auth returned HTTP ${res.status}: ${text.slice(0, 200)}`);
+  }
+  if (json.code !== 0) throw new Error(`TikTok auth error ${json.code}: ${json.message} (request ${json.request_id ?? "?"})`);
   return json.data;
 }
 
@@ -130,8 +136,14 @@ export class TikTokClient {
       headers: { "x-tts-access-token": a.access_token, "content-type": "application/json" },
       body: bodyStr,
     });
-    const json = (await res.json()) as { code: number; message: string; data: T };
-    if (json.code !== 0) throw new Error(`TikTok API ${path} error ${json.code}: ${json.message}`);
+    const text = await res.text();
+    let json: { code: number; message: string; data: T; request_id?: string };
+    try {
+      json = JSON.parse(text);
+    } catch {
+      throw new Error(`TikTok API ${path} returned HTTP ${res.status}: ${text.slice(0, 200)}`);
+    }
+    if (json.code !== 0) throw new Error(`TikTok API ${path} error ${json.code}: ${json.message} (request ${json.request_id ?? "?"})`);
     return json.data;
   }
 

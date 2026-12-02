@@ -84,7 +84,15 @@ export default {
     if (route === "GET /oauth/callback") {
       const code = url.searchParams.get("code");
       if (!code) return new Response("missing code", { status: 400 });
-      const shop = await exchangeAuthCode(env, code);
+      let shop: string;
+      try {
+        shop = await exchangeAuthCode(env, code);
+      } catch (e) {
+        console.error("oauth callback failed", e);
+        return new Response(`Connecting failed: ${e instanceof Error ? e.message : String(e)}\n\nSend this message to Claude, then try /oauth/start again.`, {
+          status: 500,
+        });
+      }
       ctx.waitUntil(
         (async () => {
           await sendPush(env, { title: "Shop connected", body: `Alerts are on for ${shop}.`, tags: ["white_check_mark"] });
