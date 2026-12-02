@@ -1,6 +1,8 @@
 name = "tiktok-shop-alerts"
 main = "src/index.ts"
 compatibility_date = "2024-11-27"
+# Keep variables set in the Cloudflare dashboard when deploying.
+keep_vars = true
 
 [triggers]
 crons = ["*/15 * * * *"]
@@ -8,11 +10,8 @@ crons = ["*/15 * * * *"]
 [[d1_databases]]
 binding = "DB"
 database_name = "tiktok-shop-alerts"
-database_id = "REPLACE_AFTER_wrangler_d1_create"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
 
-[vars]
-TIKTOK_APP_KEY = "REPLACE_WITH_APP_KEY"
-TIKTOK_AUTH_URL = "REPLACE_WITH_AUTHORIZATION_LINK_FROM_PARTNER_CENTER"
-
-# Secrets (not in this file). Set each with `npx wrangler secret put <NAME>`:
-#   TIKTOK_APP_SECRET, NTFY_TOPIC, ADMIN_TOKEN
+# Set these in the dashboard (Worker > Settings > Variables and Secrets), not here:
+#   Text:   TIKTOK_APP_KEY, TIKTOK_AUTH_URL
+#   Secret: TIKTOK_APP_SECRET, NTFY_TOPIC, ADMIN_TOKEN
