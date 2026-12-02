@@ -1,4 +1,4 @@
-import { exchangeAuthCode, verifyWebhook } from "./tiktok";
+import { exchangeAuthCode, loadShop, verifyWebhook } from "./tiktok";
 import { fetchAndHandle, reconcile, sendReminders } from "./orders";
 import { sendPush } from "./notify";
 import type { Env } from "./types";
@@ -79,6 +79,23 @@ export default {
     if (route === "GET /oauth/start") {
       if (!env.TIKTOK_AUTH_URL) return new Response("Set TIKTOK_AUTH_URL from Partner Center first", { status: 500 });
       return Response.redirect(env.TIKTOK_AUTH_URL, 302);
+    }
+
+    // Finish connecting without a new auth code, using the saved tokens.
+    if (route === "GET /oauth/check") {
+      try {
+        const shop = await loadShop(env);
+        ctx.waitUntil(
+          (async () => {
+            await sendPush(env, { title: "Shop connected", body: `Alerts are on for ${shop}.`, tags: ["white_check_mark"] });
+            await reconcile(env);
+          })().catch((e) => console.error("first sync failed", e)),
+        );
+        return new Response(`Connected to ${shop}. You can close this page.`);
+      } catch (e) {
+        console.error("oauth check failed", e);
+        return new Response(`Check failed: ${e instanceof Error ? e.message : String(e)}`, { status: 500 });
+      }
     }
 
     if (route === "GET /oauth/callback") {

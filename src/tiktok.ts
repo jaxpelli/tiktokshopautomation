@@ -87,6 +87,11 @@ export async function exchangeAuthCode(env: Env, code: string) {
     grant_type: "authorized_code",
   });
   await saveTokens(env, await authCall(`${AUTH_BASE}/api/v2/token/get?${q}`));
+  return loadShop(env);
+}
+
+/** Look up the authorized shop and save its cipher (needed for every order call). */
+export async function loadShop(env: Env) {
   const client = new TikTokClient(env);
   const shops = await client.call<{ shops: { cipher: string; name: string }[] }>("GET", "/authorization/202309/shops");
   const shop = shops.shops?.[0];
