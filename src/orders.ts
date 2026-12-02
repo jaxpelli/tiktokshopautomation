@@ -109,6 +109,7 @@ export async function reconcile(env: Env) {
   await env.DB.prepare("INSERT INTO kv (key, value) VALUES ('last_sync', ?1) ON CONFLICT(key) DO UPDATE SET value=?1")
     .bind(String(t))
     .run();
+  return orders.length;
 }
 
 /** Ship-by reminders at 24h, 4h and overdue for orders not yet shipped. */

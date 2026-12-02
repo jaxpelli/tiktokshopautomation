@@ -85,13 +85,16 @@ export default {
     if (route === "GET /oauth/check") {
       try {
         const shop = await loadShop(env);
-        ctx.waitUntil(
-          (async () => {
-            await sendPush(env, { title: "Shop connected", body: `Alerts are on for ${shop}.`, tags: ["white_check_mark"] });
-            await reconcile(env);
-          })().catch((e) => console.error("first sync failed", e)),
-        );
-        return new Response(`Connected to ${shop}. You can close this page.`);
+        const lines = [`Connected to ${shop}.`];
+        try {
+          const n = await reconcile(env);
+          lines.push(`Order sync OK: ${n} recently updated order(s) found.`);
+        } catch (e) {
+          lines.push(`Order sync failed: ${e instanceof Error ? e.message : String(e)}`);
+        }
+        const push = await sendPush(env, { title: "Shop connected", body: `Alerts are on for ${shop}.`, tags: ["white_check_mark"] });
+        lines.push(push.ok ? "Test push sent to ntfy." : `Push failed: ${push.error}`);
+        return new Response(lines.join("\n"));
       } catch (e) {
         console.error("oauth check failed", e);
         return new Response(`Check failed: ${e instanceof Error ? e.message : String(e)}`, { status: 500 });
