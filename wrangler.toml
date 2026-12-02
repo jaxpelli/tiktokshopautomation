@@ -10,7 +10,7 @@ crons = ["*/15 * * * *"]
 [[d1_databases]]
 binding = "DB"
 database_name = "tiktok-shop-alerts"
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
+database_id = "7cd27bb3-e68d-4baf-820a-627b0ecef18f"
 
 # Set these in the dashboard (Worker > Settings > Variables and Secrets), not here:
 #   Text:   TIKTOK_APP_KEY, TIKTOK_AUTH_URL
